@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Shotboat: the boats' boat (Fileboat, Tableboat, Agentsboat) with a screenshot selection for a
+       sail: corner brackets around a captured image, and the magnifier lens. No tile: works on
+       light and dark backgrounds. -->
+  <defs>
+    <linearGradient id="sail" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff8a9b"/>
+      <stop offset="1" stop-color="#ff4560"/>
+    </linearGradient>
+    <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e0304d"/>
+      <stop offset="1" stop-color="#9c1730"/>
+    </linearGradient>
+  </defs>
+  <!-- mast -->
+  <rect x="176" y="24" width="48" height="712" rx="24" fill="#b8233e"/>
+  <!-- sail: the captured area -->
+  <rect x="262" y="70" width="716" height="588" rx="56" fill="url(#sail)"/>
+  <!-- a little "screenshot" inside: a mountain and a sun -->
+  <circle cx="768" cy="236" r="62" fill="#ffe08a"/>
+  <path d="M330 600 L520 360 L640 500 L730 410 L910 600 Z" fill="#ffffff" opacity="0.9"/>
+  <!-- selection corner brackets -->
+  <g fill="none" stroke="#ffffff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M300 220 V108 H412"/>
+    <path d="M828 108 H940 V220"/>
+    <path d="M300 508 V620 H412"/>
+    <path d="M828 620 H940 V508"/>
+  </g>
+  <!-- hull -->
+  <path d="M22 700 H1002 L886 946 Q866 990 818 990 H206 Q158 990 138 946 Z" fill="url(#hull)"/>
+</svg>

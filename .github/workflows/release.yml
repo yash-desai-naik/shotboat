@@ -1,0 +1,184 @@
+# Builds the Windows installer and the portable exe when a version tag (v1.2.3) is pushed, tries
+# the installer (silent install, check, uninstall), and creates a DRAFT GitHub release with both
+# downloads, their SHA-256 checksums and release notes taken from CHANGELOG.md. Review the draft on
+# GitHub, then publish it.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the version in Cargo.toml
+        id: version
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          cargo=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          if [ "$cargo" != "$v" ]; then
+            echo "Tag v$v, but Cargo.toml says $cargo."
+            exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Take the release notes from CHANGELOG.md
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          node - <<'JS'
+          const fs = require("fs");
+          const v = process.env.VERSION;
+          const text = fs.readFileSync("CHANGELOG.md", "utf8").replace(/\r\n/g, "\n");
+          const start = text.indexOf(`## [${v}]`);
+          if (start < 0) {
+            console.error(`CHANGELOG.md has no section '## [${v}]'.`);
+            process.exit(1);
+          }
+          const rest = text.slice(text.indexOf("\n", start) + 1);
+          const end = rest.match(/\n## \[|\n\[[^\]]+\]: /);
+          const body = (end ? rest.slice(0, end.index) : rest).trim();
+          if (!body) {
+            console.error(`The '## [${v}]' section of CHANGELOG.md is empty.`);
+            process.exit(1);
+          }
+          fs.writeFileSync(`${process.env.RUNNER_TEMP}/changelog-section.md`, body);
+          JS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notes
+          path: ${{ runner.temp }}/changelog-section.md
+
+  windows:
+    needs: check
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Tests
+        run: cargo test --locked --release
+
+      - name: Build
+        run: cargo build --locked --release
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+          & $iscc /Qp "/DAppVersion=${{ needs.check.outputs.version }}" installer\shotboat.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Try the installer (install, check, uninstall)
+        shell: pwsh
+        run: |
+          $v = "${{ needs.check.outputs.version }}"
+          $setup = "target\installer\Shotboat_${v}_x64-setup.exe"
+          Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER' -Wait
+          $dir = "$env:LOCALAPPDATA\Programs\Shotboat"
+          foreach ($f in 'shotboat.exe','LICENSE.txt','THIRD-PARTY-NOTICES.txt','unins000.exe') {
+            if (-not (Test-Path "$dir\$f")) { Write-Error "Not installed: $dir\$f"; exit 1 }
+          }
+          $lnk = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter 'Shotboat.lnk'
+          if (-not $lnk) { Write-Error "No Start menu shortcut"; exit 1 }
+          $out = & "$dir\shotboat.exe" --version | Out-String
+          Write-Host "shotboat --version: $out"
+          Start-Process "$dir\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          Start-Sleep -Seconds 3
+          if (Test-Path "$dir\shotboat.exe") { Write-Error "Uninstall left shotboat.exe behind"; exit 1 }
+          Write-Host "Installer OK"
+
+      - name: Collect the downloads
+        shell: pwsh
+        run: |
+          $v = "${{ needs.check.outputs.version }}"
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item "target\installer\Shotboat_${v}_x64-setup.exe" out\
+          Copy-Item target\release\shotboat.exe "out\Shotboat_${v}_x64-portable.exe"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: out/*
+
+  release:
+    needs: [check, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: out
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: notes
+          path: notes
+
+      - name: Checksums and release notes
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd out
+          sha256sum * > SHA256SUMS.txt
+          node - <<'JS'
+          const fs = require("fs");
+          const v = process.env.VERSION;
+          const repo = process.env.REPO;
+          const section = fs.readFileSync("${{ github.workspace }}/notes/changelog-section.md", "utf8").trim();
+          const sums = Object.fromEntries(
+            fs.readFileSync("SHA256SUMS.txt", "utf8").trim().split("\n").map((line) => {
+              const [hash, file] = line.trim().split(/\s+/);
+              return [file.replace(/^\*/, ""), hash];
+            }),
+          );
+          const footer = fs.readFileSync("${{ github.workspace }}/.github/release-footer.md", "utf8")
+            .replace(/{version}/g, v)
+            .replace(/{repo}/g, repo)
+            .replace(/{sha256-setup}/g, sums[`Shotboat_${v}_x64-setup.exe`])
+            .replace(/{sha256-portable}/g, sums[`Shotboat_${v}_x64-portable.exe`]);
+          fs.writeFileSync("../release-notes.md", `${section}\n\n${footer}`);
+          JS
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${{ github.ref_name }}"
+          v="${{ needs.check.outputs.version }}"
+          files=(
+            "out/Shotboat_${v}_x64-setup.exe"
+            "out/Shotboat_${v}_x64-portable.exe"
+            "out/SHA256SUMS.txt"
+          )
+          if gh release view "$tag" >/dev/null 2>&1; then
+            # Re-run of the same tag: replace the files and notes.
+            gh release upload "$tag" "${files[@]}" --clobber
+            gh release edit "$tag" --notes-file release-notes.md
+          else
+            gh release create "$tag" "${files[@]}" --draft --verify-tag \
+              --title "Shotboat $v" \
+              --notes-file release-notes.md
+          fi

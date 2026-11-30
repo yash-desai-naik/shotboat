@@ -1,0 +1,37 @@
+[package]
+name = "shotboat"
+version = "0.1.4"
+description = "Screenshots that remember what you captured, where, and why it might matter."
+license = "MIT"
+edition = "2024"
+
+[dependencies]
+ab_glyph = "0.2.32"
+anyhow = "1.0.105"
+dirs = "7.0.0"
+eframe = "0.37.0"
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "bmp", "gif", "webp", "ico"] }
+ocrs = "0.14.0"
+raw-window-handle = "0.6.2"
+resvg = { version = "0.50.0", default-features = false }
+rqrr = "0.11.0"
+rten = "0.28.0"
+rten-imageproc = "0.28.0"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tiny-skia = "0.12.0"
+windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_HiDpi", "Win32_UI_Shell", "Win32_System_LibraryLoader", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_Ole", "Win32_Graphics_Dwm", "Win32_System_Threading", "Win32_System_Registry", "Win32_System_Com", "Win32_UI_Controls", "Win32_UI_Controls_Dialogs", "Win32_Storage_FileSystem", "Win32_System_SystemServices", "Media_Ocr", "Graphics_Imaging", "Storage_Streams", "Globalization", "Foundation", "Foundation_Collections", "Win32_System_WinRT", "Win32_Storage_Xps", "Win32_System_SystemInformation", "Win32_System_Console", "Win32_System_Time"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[build-dependencies]
+embed-resource = "3.0.12"
+
