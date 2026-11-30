@@ -2413,6 +2413,22 @@ impl Editor {
                 });
                 ui.separator();
                 ui.checkbox(&mut d.autostart, "Start Shotboat when I sign in to Windows");
+                ui.horizontal(|ui| {
+                    ui.checkbox(&mut d.check_updates, "Check for updates once a day")
+                        .on_hover_text("Asks github.com for the latest Shotboat release. Nothing else is sent. This is the only time Shotboat goes online.");
+                    if ui.button("Check now").clicked() {
+                        crate::update::check_in_background(true);
+                    }
+                });
+                if let Some(r) = crate::update::available() {
+                    ui.horizontal(|ui| {
+                        ui.label(format!("Shotboat {} is available.", r.version));
+                        let label = if crate::update::is_installed() { "Update now" } else { "Open download page" };
+                        if ui.button(label).clicked() {
+                            crate::update::accept();
+                        }
+                    });
+                }
                 ui.weak(format!("Settings file: {}", settings::path().display()));
             });
             ui.separator();

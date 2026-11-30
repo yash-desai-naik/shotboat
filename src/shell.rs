@@ -264,6 +264,39 @@ fn add_tray(h: HWND, icon: HICON) {
     }
 }
 
+/// A Windows notification from the tray icon. Clicking it accepts the offered update.
+pub fn notify(title: &str, body: &str) {
+    let h = MAIN_HWND.load(Ordering::SeqCst);
+    if h == 0 {
+        return;
+    }
+    unsafe {
+        let mut nid = NOTIFYICONDATAW {
+            cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
+            hWnd: hwnd(h),
+            uID: 1,
+            uFlags: NIF_INFO,
+            dwInfoFlags: NIIF_INFO,
+            ..Default::default()
+        };
+        let t: Vec<u16> = title.encode_utf16().take(63).collect();
+        nid.szInfoTitle[..t.len()].copy_from_slice(&t);
+        let b: Vec<u16> = body.encode_utf16().take(255).collect();
+        nid.szInfo[..b.len()].copy_from_slice(&b);
+        let _ = Shell_NotifyIconW(NIM_MODIFY, &nid);
+    }
+}
+
+/// Quit this Shotboat (from any thread), as the tray's Quit does.
+pub fn quit_self() {
+    let h = MAIN_HWND.load(Ordering::SeqCst);
+    if h != 0 {
+        unsafe {
+            let _ = PostMessageW(Some(hwnd(h)), WM_APP_QUIT, WPARAM(0), LPARAM(0));
+        }
+    }
+}
+
 fn remove_tray(h: HWND) {
     unsafe {
         let nid = tray_data(h, HICON::default());
@@ -348,6 +381,7 @@ const MENU: &[(u32, &str, Option<Mode>)] = &[
     (12, "Show editor", Some(Mode::Show)),
     (14, "Library…", Some(Mode::Library)),
     (13, "Settings…", Some(Mode::Settings)),
+    (21, "Check for updates", None),
     (0, "-", None),
     (99, "Quit Shotboat", None),
 ];
@@ -356,6 +390,11 @@ fn tray_menu(h: HWND) {
     unsafe {
         let Ok(m) = CreatePopupMenu() else { return };
         let s = settings::get();
+        if let Some(r) = crate::update::available() {
+            let text = wide(&format!("Update to Shotboat {}…", r.version));
+            let _ = AppendMenuW(m, MF_STRING, 20, PCWSTR(text.as_ptr()));
+            let _ = AppendMenuW(m, MF_SEPARATOR, 0, None);
+        }
         let hk = |mode: Mode| -> String {
             let k = &s.hotkeys;
             let v = match mode {
@@ -386,6 +425,14 @@ fn tray_menu(h: HWND) {
         let _ = PostMessageW(Some(h), WM_NULL, WPARAM(0), LPARAM(0));
         let _ = DestroyMenu(m);
         let cmd = cmd.0 as u32;
+        if cmd == 20 {
+            crate::update::accept();
+            return;
+        }
+        if cmd == 21 {
+            crate::update::check_in_background(true);
+            return;
+        }
         if cmd == 99 {
             send_app(AppMsg::Quit);
             PostQuitMessage(0);
@@ -450,6 +497,7 @@ unsafe extern "system" fn shell_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                 match lp.0 as u32 {
                     WM_LBUTTONUP | WM_RBUTTONUP | WM_CONTEXTMENU => tray_menu(h),
                     WM_LBUTTONDBLCLK => send_app(AppMsg::Show),
+                    NIN_BALLOONUSERCLICK => crate::update::accept(),
                     _ => {}
                 }
                 LRESULT(0)

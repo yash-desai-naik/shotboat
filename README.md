@@ -13,7 +13,8 @@ Shotboat is a screenshot tool for Windows in the spirit of Shottr: a frozen-scre
 pixel lens, an editor that's ready the moment you let go, and annotation tools built for pointing
 things out. It joins its siblings [Fileboat](https://github.com/yash-desai-naik/fileboat), [Tableboat](https://github.com/yash-desai-naik/tableboat) and
 [AgentBoat](https://github.com/yash-desai-naik/agentboat). It's written in Rust (Win32 and [egui](https://github.com/emilk/egui))
-as one small executable, with no Electron, no WebView, no runtime and no network access.
+as one small executable, with no Electron, no WebView and no runtime. The only time it goes online
+is an optional daily update check.
 
 ## Context-aware screenshot organization
 
@@ -93,6 +94,12 @@ newer installer upgrades in place and keeps your settings and library. There's a
 
 The builds aren't code-signed yet, so SmartScreen may say "Windows protected your PC": click
 **More info**, then **Run anyway**. Each release lists SHA-256 checksums to check the download.
+
+**Updates:** once a day Shotboat asks GitHub whether there's a newer release (nothing about you or
+your screenshots is sent). If there is, a notification offers it: click it, and an installed copy
+downloads the installer, checks its SHA-256, and restarts as the new version within seconds. A
+portable copy opens the download page instead. Turn it off in **Settings** ("Check for updates once
+a day"); the tray's **Check for updates** checks on demand.
 
 Requires Windows 10 or 11, 64-bit. Uninstall from **Settings > Apps > Shotboat**; your screenshots,
 settings and library index stay where they are.

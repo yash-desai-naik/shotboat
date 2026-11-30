@@ -6,6 +6,19 @@ All notable changes to Shotboat are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-11-30
+
+### Added
+
+- **Updates itself.** Once a day Shotboat asks GitHub whether a newer release exists; this is the
+  only time it goes online, and nothing about you or your screenshots is sent. A newer version is
+  offered in a notification and at the top of the tray menu. Click it and an installed Shotboat
+  downloads the installer, checks it against the release's SHA-256 checksums, and restarts as the
+  new version within seconds. A portable copy opens the download page instead.
+  - Turn it off in Settings ("Check for updates once a day"), or check on demand from the tray
+    (**Check for updates**), Settings (**Check now**) or a terminal (`shotboat --check-update`).
+  - 0.1.4 can't update itself: install 0.1.5 by hand once, and updates come by themselves after that.
+
 ## [0.1.4] - 2026-11-30
 
 First public release.

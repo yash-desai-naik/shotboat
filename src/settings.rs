@@ -74,6 +74,8 @@ pub struct Settings {
     pub scroll_auto: bool,
     /// Show the magnifier lens and colour readout in the capture overlay (toggled there with L).
     pub show_lens: bool,
+    /// Ask GitHub once a day whether a newer Shotboat exists (the only network access).
+    pub check_updates: bool,
     pub ocr_keep_linebreaks: bool,
     pub color_format: usize,
     pub toasts: bool,
@@ -110,6 +112,7 @@ impl Default for Settings {
             scroll_reverse: false,
             scroll_auto: true,
             show_lens: false,
+            check_updates: true,
             ocr_keep_linebreaks: true,
             color_format: 0,
             toasts: true,

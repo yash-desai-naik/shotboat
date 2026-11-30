@@ -121,6 +121,18 @@ Built (🟡):
 
 **Heads-up:** the default hotkeys, Ctrl+Shift+1…9, override those combinations in every app (Docs, Slack and Excel use some of them). Change them in Settings if they get in your way.
 
+## Updates
+
+- ✅ Daily check against GitHub Releases (WinHTTP, generic user agent, no data sent); off in Settings.
+  `--check-update` checks from a terminal.
+- ✅ Notification and tray item offer a newer version; Settings shows it with **Update now**.
+- 🟡 Installed copy: download, SHA-256 check against `SHA256SUMS.txt`, hand-over to a copy of the
+  exe (`--apply-update`) that waits for Shotboat to quit, runs the installer silently into the same
+  folder and restarts it. Tested up to the installer step (against the real 0.1.4 release, with a
+  test copy pretending to be 0.1.3); the silent install itself is tested by the release workflow.
+  The first real end-to-end run is 0.1.5 → the next release.
+- ✅ Portable or self-built copy: opens the release page.
+
 ## Not built ❌
 - **Drawing and editing:**
   - hand-drawn styles, curved arrows, Ctrl+R randomize

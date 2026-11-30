@@ -14,7 +14,8 @@ installer upgrades in place; your settings, screenshots and library are kept.
 **Portable:** put the exe anywhere and run it. Settings and the library live in the same places as
 the installed app's, so you can switch between them.
 
-Shotboat doesn't update itself yet: download a newer release to upgrade.
+Shotboat checks for updates once a day and offers new versions in a notification (installed
+copies update with one click). You can turn that off in Settings.
 
 > [!NOTE]
 > The builds aren't code-signed yet, so SmartScreen may show "Windows protected your PC": click

@@ -12,6 +12,7 @@ mod scroll;
 mod settings;
 mod shell;
 mod stitch;
+mod update;
 mod winutil;
 
 use eframe::egui;
@@ -355,6 +356,29 @@ fn cli(args: &[String]) -> Option<i32> {
             }
             0
         }
+        "--apply-update" => {
+            let (Some(setup), Some(pid), Some(dir)) = (args.get(2), args.get(3).and_then(|p| p.parse().ok()), args.get(4)) else {
+                eprintln!("usage: --apply-update <setup.exe> <pid> <install dir>");
+                return Some(2);
+            };
+            update::apply_update(std::path::Path::new(setup), pid, std::path::Path::new(dir))
+        }
+        "--check-update" => out((|| {
+            match update::check()? {
+                Some(r) => println!(
+                    "Shotboat {} is available (this is {}): {}
+  installer: {}
+  checksums: {}",
+                    r.version,
+                    update::current_version(),
+                    r.page,
+                    r.setup_url.as_deref().unwrap_or("(missing)"),
+                    r.sums_url.as_deref().unwrap_or("(missing)")
+                ),
+                None => println!("Shotboat {} is up to date", update::current_version()),
+            }
+            Ok(())
+        })()),
         "--version" => {
             println!("{}", shell::version_label());
             0
@@ -362,6 +386,7 @@ fn cli(args: &[String]) -> Option<i32> {
         "--help" | "-h" => {
             println!("Shotboat — run without arguments to start in the tray. Also: shotboat <image> opens it.
   --search \"words app:name\"   search the library
+  --check-update               ask GitHub whether a newer Shotboat exists
   --quit
   --capture-full <out.png>
   --capture-window <out.png>
@@ -410,6 +435,7 @@ fn main() {
     if settings::get().library {
         library::rescan();
     }
+    update::start_schedule();
     if let Some(f) = &startup_file {
         // opened via "Open with" / command line: the shell thread loads it and shows the editor
         let f = f.clone();
