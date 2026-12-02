@@ -436,6 +436,15 @@ fn main() {
         library::rescan();
     }
     update::start_schedule();
+    // The registry is the truth for start-at-sign-in: the installer or an older copy may have set it.
+    if profile::is_default() {
+        let on = winutil::autostart_enabled();
+        let mut s = settings::get();
+        if s.autostart != on {
+            s.autostart = on;
+            settings::set(s);
+        }
+    }
     if let Some(f) = &startup_file {
         // opened via "Open with" / command line: the shell thread loads it and shows the editor
         let f = f.clone();

@@ -117,7 +117,7 @@ Built (🟡):
 - Default zoom, always on top, colour format, toasts.
 - Scrolling options, keeping line breaks in OCR, the delay.
 - All hotkeys.
-- Start at sign-in (HKCU Run key, only written when you turn it on).
+- Start at sign-in (HKCU Run key): Settings, the tray's **Start with Windows** item, or the installer's checkbox (silent updates don't touch it). The registry is the truth; Settings follows it at startup.
 
 **Heads-up:** the default hotkeys, Ctrl+Shift+1…9, override those combinations in every app (Docs, Slack and Excel use some of them). Change them in Settings if they get in your way.
 

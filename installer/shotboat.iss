@@ -46,6 +46,7 @@ LicenseFile=..\LICENSE
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
+Name: "autostart"; Description: "Start Shotboat when I sign in to Windows"; GroupDescription: "Startup:"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
@@ -65,5 +66,8 @@ Filename: "{app}\shotboat.exe"; Description: "{cm:LaunchProgram,Shotboat}"; Flag
 Filename: "{app}\shotboat.exe"; Parameters: "--quit"; Flags: runhidden waituntilterminated; RunOnceId: "QuitShotboat"
 
 [Registry]
+; Start at sign-in, as Shotboat's own setting writes it. Silent updates leave it alone, so turning
+; it off in Shotboat sticks.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Shotboat"; ValueData: """{app}\shotboat.exe"""; Tasks: autostart; Check: not WizardSilent
 ; Shotboat's own "Start at sign-in" entry: remove it with the app.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Shotboat"; Flags: uninsdeletevalue dontcreatekey

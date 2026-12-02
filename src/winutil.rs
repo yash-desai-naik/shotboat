@@ -877,6 +877,35 @@ pub fn drag_file_out(owner: isize, path: &std::path::Path) -> Result<()> {
     Ok(())
 }
 
+/// Is Shotboat's "start at sign-in" entry present (written by Settings, the tray or the installer)?
+pub fn autostart_enabled() -> bool {
+    use windows::Win32::System::Registry::*;
+    if !crate::profile::is_default() {
+        return false;
+    }
+    unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run"),
+            w!("Shotboat"),
+            RRF_RT_REG_SZ,
+            None,
+            None,
+            None,
+        )
+        .is_ok()
+    }
+}
+
+/// Turn start-at-sign-in on or off and remember it in the settings.
+pub fn toggle_autostart(on: bool) -> Result<()> {
+    set_autostart(on)?;
+    let mut s = crate::settings::get();
+    s.autostart = on;
+    crate::settings::set(s);
+    Ok(())
+}
+
 pub fn set_autostart(on: bool) -> Result<()> {
     use windows::Win32::System::Registry::*;
     if !crate::profile::is_default() {

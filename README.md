@@ -101,6 +101,9 @@ downloads the installer, checks its SHA-256, and restarts as the new version wit
 portable copy opens the download page instead. Turn it off in **Settings** ("Check for updates once
 a day"); the tray's **Check for updates** checks on demand.
 
+**Start with Windows:** tick it in the installer, or use **Start with Windows** in the tray menu
+(or Settings) any time.
+
 Requires Windows 10 or 11, 64-bit. Uninstall from **Settings > Apps > Shotboat**; your screenshots,
 settings and library index stay where they are.
 

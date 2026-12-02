@@ -6,6 +6,14 @@ All notable changes to Shotboat are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-02
+
+### Added
+
+- **Start with Windows, easy to find.** The installer has a "Start Shotboat when I sign in to
+  Windows" checkbox (on by default), and the tray menu has a **Start with Windows** item with a
+  check mark. Settings shows the same switch. Updates leave your choice alone.
+
 ## [0.1.5] - 2026-11-30
 
 ### Added

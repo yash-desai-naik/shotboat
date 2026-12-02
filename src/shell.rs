@@ -411,6 +411,11 @@ fn tray_menu(h: HWND) {
             if v.is_empty() { String::new() } else { format!("\t{v}") }
         };
         for (id, label, mode) in MENU {
+            if *id == 13 && crate::profile::is_default() {
+                let text = wide("Start with Windows");
+                let flags = if winutil::autostart_enabled() { MF_STRING | MF_CHECKED } else { MF_STRING };
+                let _ = AppendMenuW(m, flags, 22, PCWSTR(text.as_ptr()));
+            }
             if *label == "-" {
                 let _ = AppendMenuW(m, MF_SEPARATOR, 0, None);
             } else {
@@ -427,6 +432,14 @@ fn tray_menu(h: HWND) {
         let cmd = cmd.0 as u32;
         if cmd == 20 {
             crate::update::accept();
+            return;
+        }
+        if cmd == 22 {
+            let on = !winutil::autostart_enabled();
+            match winutil::toggle_autostart(on) {
+                Ok(()) => show_toast(if on { "Shotboat will start when you sign in" } else { "Shotboat won't start when you sign in" }),
+                Err(e) => show_toast(&format!("Couldn't change start at sign-in: {e}")),
+            }
             return;
         }
         if cmd == 21 {

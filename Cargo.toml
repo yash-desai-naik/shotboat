@@ -1,6 +1,6 @@
 [package]
 name = "shotboat"
-version = "0.1.5"
+version = "0.1.6"
 description = "Screenshots that remember what you captured, where, and why it might matter."
 license = "MIT"
 edition = "2024"
